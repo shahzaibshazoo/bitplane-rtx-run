@@ -1,0 +1,20 @@
+run_group --models qwen7b --ctxs 16K,32K,64K,128K --load-4bit
+run_group --models qwen7b --ctxs 256K --load-4bit
+run_group --models qwen7b --ctxs 512K --load-4bit
+run_group --models qwen7b --ctxs 1M --load-4bit
+run_group --models llama8b --ctxs 16K,32K,64K,128K --load-4bit
+run_group --models llama8b --ctxs 256K --load-4bit
+run_group --models llama8b --ctxs 512K --load-4bit
+run_group --models llama8b --ctxs 1M --load-4bit
+run_group --models mistral7b --ctxs 16K,32K,64K,128K --load-4bit
+run_group --models mistral7b --ctxs 256K --load-4bit
+run_group --models mistral7b --ctxs 512K --load-4bit
+run_group --models mistral7b --ctxs 1M --load-4bit
+run_group --models gemma3 --ctxs 16K,32K,64K,128K
+run_group --models gemma3 --ctxs 256K
+run_group --models gemma3 --ctxs 512K
+run_group --models gemma3 --ctxs 1M
+run_group --models granite8b --ctxs 16K,32K,64K,128K --load-4bit
+run_group --models granite8b --ctxs 256K --load-4bit
+run_group --models granite8b --ctxs 512K --load-4bit
+run_group --models granite8b --ctxs 1M --load-4bit
