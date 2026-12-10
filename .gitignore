@@ -6,3 +6,5 @@ rtx_results_*.tar.gz
 .claude-flow/
 ruvector.db
 *.db
+.hf_cache/
+.pip_cache/

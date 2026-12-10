@@ -13,6 +13,7 @@ When a length does not fit in this GPU's memory or the machine's RAM, that cell 
 ## How to run
 
 You need an NVIDIA driver, the CUDA 12.8+ toolkit (`nvcc`), about 80 GB of free disk and an internet connection.
+The 5 models are 71 GB. They are stored in a `.hf_cache` folder inside the cloned folder, so clone onto a drive with enough room. To keep them somewhere else, run `HF_HOME=/path/on/a/bigger/drive/hf bash run.sh`.
 
 ```bash
 git clone https://github.com/shahzaibshazoo/bitplane-rtx-run.git
@@ -35,6 +36,7 @@ bash run.sh hash     # HashAttention only (after: git pull)
 
 ## If something fails
 
+- `not enough free disk space`: the script checks the room before it downloads anything and tells you how much is missing. Free up space or use a bigger drive with `HF_HOME=/path/on/a/bigger/drive/hf bash run.sh`. Finished downloads are kept.
 - `nvcc not found`: install the CUDA toolkit with `sudo apt-get install -y cuda-toolkit-12-8` (from NVIDIA's CUDA apt repo).
 - `python3-venv missing`: `sudo apt-get install -y python3-venv python3-dev build-essential ninja-build`
 - Any other error: send back the newest file in `logs/`.

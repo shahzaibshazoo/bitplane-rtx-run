@@ -54,10 +54,19 @@ fi
 "${PY}" -c "import torch, transformers; print('[ENV] torch', torch.__version__, 'cuda', torch.version.cuda, '| transformers', transformers.__version__, '|', torch.cuda.get_device_name(0))"
 
 # ---------- 2. machine checks ----------
-FREE_GB=$(df -BG --output=avail "${HF_HOME:-$HOME/.cache}" 2>/dev/null | tail -n1 | tr -dc '0-9')
+# The 5 models are 71 GB. They are kept in .hf_cache next to this script (the drive you cloned onto),
+# not in ~/.cache, which is often a small partition. Set HF_HOME yourself to use another drive.
+export HF_HOME="${HF_HOME:-${HERE}/.hf_cache}"
+mkdir -p "${HF_HOME}/hub"
 RAM_GB=$(free -g | awk '/^Mem:/{print $7}')
-say "Free disk for model downloads: ${FREE_GB:-?} GB (about 80 GB needed). Free RAM: ${RAM_GB:-?} GB (close browsers and big apps)."
-[[ -n "${FREE_GB}" && "${FREE_GB}" -lt 60 ]] && say "WARNING: low disk space, the 5 models may not all fit."
+say "Model cache: ${HF_HOME}. Free RAM: ${RAM_GB:-?} GB (close browsers and big apps)."
+OLD_HUB="${HOME}/.cache/huggingface/hub"
+for m in Qwen--Qwen2.5-7B-Instruct-1M gradientai--Llama-3-8B-Instruct-Gradient-1048k aws-prototyping--MegaBeam-Mistral-7B-512k \
+         unsloth--gemma-3-4b-it ibm-granite--granite-3.1-8b-instruct; do
+    if [[ "${HF_HOME}/hub" != "${OLD_HUB}" && -d "${OLD_HUB}/models--${m}" && ! -e "${HF_HOME}/hub/models--${m}" ]]; then
+        say "NOTE: ${m//--//} is already in ${OLD_HUB}. To reuse it instead of downloading again (and free that drive): mv \"${OLD_HUB}/models--${m}\" \"${HF_HOME}/hub/\""
+    fi
+done
 
 # ---------- 3. correctness checks ----------
 say "Unit tests for SparQ / FIER / HashAttention reference code"
@@ -79,21 +88,16 @@ run_plan() {   # $1 = plan file, $2 = runner script, $3 = output json, $4... = e
 }
 
 # ---------- 3b. download all 5 models first, with visible byte progress ----------
-say "Downloading the 5 models (about 70 GB, skipped if already downloaded). Progress bars show bytes per file."
-"${PY}" - <<'PYDL' || { say "ERROR: model download failed. Check the internet connection and run again (it resumes)."; exit 1; }
-import os
-from huggingface_hub import HfApi, hf_hub_download
-MODELS = ["Qwen/Qwen2.5-7B-Instruct-1M", "gradientai/Llama-3-8B-Instruct-Gradient-1048k",
-          "aws-prototyping/MegaBeam-Mistral-7B-512k", "unsloth/gemma-3-4b-it", "ibm-granite/granite-3.1-8b-instruct"]
-SKIP = (".bin", ".pth", ".pt", ".gguf", ".onnx", ".msgpack", ".h5")
-api = HfApi()
-for i, rid in enumerate(MODELS, 1):
-    files = [f for f in api.list_repo_files(rid) if not f.endswith(SKIP) and not f.startswith("original/")]
-    print(f"[{i}/5] {rid}: {len(files)} files", flush=True)
-    for f in files:
-        hf_hub_download(rid, f)
-print("[DOWNLOAD] all 5 models ready", flush=True)
-PYDL
+say "Downloading the 5 models (71 GB, finished files are skipped). The disk space is checked first. Progress bars show bytes per file."
+"${PY}" download_models.py < /dev/null
+RC=$?
+if [[ ${RC} -eq 2 ]]; then
+    say "ERROR: not enough free disk space for the models, see above. Nothing was downloaded."
+    exit 1
+elif [[ ${RC} -ne 0 ]]; then
+    say "ERROR: model download failed. Check the internet connection and run again (it resumes)."
+    exit 1
+fi
 
 # ---------- 4. main comparison (about 2 to 4 h) ----------
 if [[ "${WHAT}" == "all" || "${WHAT}" == "main" ]]; then
