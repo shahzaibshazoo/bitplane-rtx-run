@@ -78,6 +78,23 @@ run_plan() {   # $1 = plan file, $2 = runner script, $3 = output json, $4... = e
     done < "${plan}"
 }
 
+# ---------- 3b. download all 5 models first, with visible byte progress ----------
+say "Downloading the 5 models (about 70 GB, skipped if already downloaded). Progress bars show bytes per file."
+"${PY}" - <<'PYDL' || { say "ERROR: model download failed. Check the internet connection and run again (it resumes)."; exit 1; }
+import os
+from huggingface_hub import HfApi, hf_hub_download
+MODELS = ["Qwen/Qwen2.5-7B-Instruct-1M", "gradientai/Llama-3-8B-Instruct-Gradient-1048k",
+          "aws-prototyping/MegaBeam-Mistral-7B-512k", "unsloth/gemma-3-4b-it", "ibm-granite/granite-3.1-8b-instruct"]
+SKIP = (".bin", ".pth", ".pt", ".gguf", ".onnx", ".msgpack", ".h5")
+api = HfApi()
+for i, rid in enumerate(MODELS, 1):
+    files = [f for f in api.list_repo_files(rid) if not f.endswith(SKIP) and not f.startswith("original/")]
+    print(f"[{i}/5] {rid}: {len(files)} files", flush=True)
+    for f in files:
+        hf_hub_download(rid, f)
+print("[DOWNLOAD] all 5 models ready", flush=True)
+PYDL
+
 # ---------- 4. main comparison (about 2 to 4 h) ----------
 if [[ "${WHAT}" == "all" || "${WHAT}" == "main" ]]; then
     say "MAIN comparison: 5 models, 16K to 1M"
